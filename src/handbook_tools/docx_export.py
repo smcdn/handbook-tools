@@ -8,6 +8,10 @@ document it hands to WeasyPrint, so the DOCX gets the same content, in the same
 order, with the macros already expanded. ENABLE_PDF_EXPORT=1 is therefore
 required as well.
 
+On every build, whether or not the DOCX is wanted, it also clears that combined
+HTML out of site_dir: it is a build intermediate, not a page, and a PDF-only
+build would otherwise publish it.
+
 The result is a working copy for drafting the next edition: Track Changes on,
 Word styles instead of the print CSS, and prominent notices telling the editor
 what it is. It is written to docx/ in the repo, never into site_dir, so it is
@@ -299,10 +303,25 @@ def provenance(repo, book):
 
 
 def on_post_build(config, **kwargs):
-    if os.environ.get(ENV_FLAG) != "1":
-        return
+    """Build the working copy when asked, and clear the PDF intermediate either way.
 
+    The intermediate is never part of the site, so it goes whether or not the DOCX
+    was built: with only ENABLE_PDF_EXPORT set, it would otherwise be deployed as an
+    unstyled copy of the whole handbook at a crawlable URL. The removal lives in
+    this hook rather than hooks.py because mkdocs.yml registers this one second, so
+    it is the last on_post_build to run - which is the same reason it can read the
+    file in the first place.
+    """
     combined = os.path.join(config["site_dir"], COMBINED)
+    try:
+        if os.environ.get(ENV_FLAG) == "1":
+            export(config, combined)
+    finally:
+        if os.path.exists(combined):
+            os.remove(combined)
+
+
+def export(config, combined):
     if not os.path.exists(combined):
         raise RuntimeError(
             f"{combined} is missing. The DOCX is built from the HTML the to-pdf "
@@ -342,9 +361,6 @@ def on_post_build(config, **kwargs):
             doc, prefix=("Admonition", "EditingNotice", "TrackChangesWarning"))
 
     docx_post.rewrite(out, transform, provenance=provenance(repo, book))
-
-    # The intermediate is not part of the site.
-    os.remove(combined)
 
     # Only the newest working copy is kept. Swept after the new file is complete,
     # so a failed build leaves the previous copy in place.
