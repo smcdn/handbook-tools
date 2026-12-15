@@ -15,7 +15,7 @@ publisher does is described in each handbook's own README.
 |---|---|
 | `handbook.py` | Reads which handbook is being built (name, year, audience) from its `mkdocs.yml`. Everything else takes that as its input, which is why the same code builds both handbooks. |
 | `hooks.py` | Generates the PDF's running header, and names the PDF, from `extra.dates.year`. |
-| `docx_export.py` | Builds the Word working copy from the combined HTML the `to-pdf` plugin produces. |
+| `docx_export.py` | Builds the Word working copy from the combined HTML the `to-pdf` plugin produces, and clears that intermediate out of the built site on every build. |
 | `docx_post.py` | The OOXML fix-ups pandoc cannot express: floating images, unbroken admonition boxes, a contents list that needs no updating, Track Changes switched on. |
 
 ## How a handbook uses it
